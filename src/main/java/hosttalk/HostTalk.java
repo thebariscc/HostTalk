@@ -24,7 +24,8 @@ public class HostTalk {
                 options[0]);
 
         if (choice == 0) {
-            JOptionPane.showMessageDialog(null, "Server will start here.");
+            ServerFrame frame = new ServerFrame();
+            new ChatServer(frame).start();
         } else if (choice == 1) {
             JOptionPane.showMessageDialog(null, "Client will start here.");
         }
