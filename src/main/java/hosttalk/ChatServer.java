@@ -7,6 +7,8 @@ import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.SocketException;
 import java.util.Collections;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 // Waits for clients and gives each one its own thread
 public class ChatServer extends Thread {
@@ -14,6 +16,7 @@ public class ChatServer extends Thread {
     public static final int PORT = 5555;
 
     private final ServerFrame frame;
+    private final Map<String, ClientHandler> clients = new ConcurrentHashMap<>();
 
     public ChatServer(ServerFrame frame) {
         this.frame = frame;
@@ -24,7 +27,7 @@ public class ChatServer extends Thread {
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
             frame.log("Server started on port " + PORT);
             while (true) {
-                new ClientHandler(serverSocket.accept(), frame).start();
+                new ClientHandler(serverSocket.accept(), frame, clients).start();
             }
         } catch (IOException e) {
             frame.log("Server error: " + e.getMessage());

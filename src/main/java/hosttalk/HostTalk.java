@@ -1,7 +1,7 @@
 package hosttalk;
 
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
+import java.io.*;
 
 // Starts HostTalk as a server or as a chat client
 public class HostTalk {
@@ -27,7 +27,31 @@ public class HostTalk {
             ServerFrame frame = new ServerFrame();
             new ChatServer(frame).start();
         } else if (choice == 1) {
-            JOptionPane.showMessageDialog(null, "Client will start here.");
+            joinChat();
+        }
+    }
+
+    private static void joinChat() {
+        String ip = JOptionPane.showInputDialog("Server IP:", "127.0.0.1");
+        if (ip == null) {
+            return;
+        }
+        String username = JOptionPane.showInputDialog("Username:");
+        if (username == null) {
+            return;
+        }
+
+        try {
+            ChatClient client = new ChatClient(ip);
+            String[] answer = client.login(username);
+            if (answer[0].equals("OK")) {
+                client.setFrame(new ClientFrame(client, username));
+                client.start();
+            } else {
+                JOptionPane.showMessageDialog(null, answer[1]);
+            }
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(null, "Could not connect to " + ip);
         }
     }
 }
