@@ -1,11 +1,11 @@
 package hosttalk;
 
-import java.io.IOException;
+import java.io.*;
 import java.net.*;
 import java.nio.file.*;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.*;
 
 // Waits for clients and gives each one its own thread
 public class ChatServer extends Thread {

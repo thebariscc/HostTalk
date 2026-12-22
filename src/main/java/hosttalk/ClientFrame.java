@@ -2,8 +2,7 @@ package hosttalk;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.*;
 
 // Chat window: all users on the left, the selected chat on the right
 public class ClientFrame extends JFrame {
@@ -19,7 +18,7 @@ public class ClientFrame extends JFrame {
     private final JTextField messageField = new JTextField();
     private final JLabel nameLabel = new JLabel(" ");
     private final JLabel typingLabel = new JLabel(" ");
-    private final Timer typingTimer = new Timer(2000, e -> typingLabel.setText(" "));
+    private final javax.swing.Timer typingTimer = new javax.swing.Timer(2000, e -> typingLabel.setText(" "));
 
     // Builds the window
     public ClientFrame(ChatClient client, String username, Encryption encryption) {

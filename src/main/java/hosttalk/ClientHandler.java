@@ -1,8 +1,8 @@
 package hosttalk;
 
 import java.io.*;
-import java.net.Socket;
-import java.sql.SQLException;
+import java.net.*;
+import java.sql.*;
 import java.util.*;
 
 // Talks to one connected client on its own thread

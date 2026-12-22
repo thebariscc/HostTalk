@@ -2,7 +2,7 @@ package hosttalk;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.List;
+import java.util.*;
 
 // Server window: shows the address, all users and the logs
 public class ServerFrame extends JFrame {
@@ -71,7 +71,7 @@ public class ServerFrame extends JFrame {
     }
 
     // Shows the new user list
-    public void showUsers(List<User> users) {
+    public void showUsers(java.util.List<User> users) {
         SwingUtilities.invokeLater(() -> userList.setListData(users.toArray(new User[0])));
     }
 }
