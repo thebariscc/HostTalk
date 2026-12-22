@@ -11,12 +11,12 @@ import java.net.Socket;
 // Connection to the server, listens for new messages on its own thread
 public class ChatClient extends Thread {
 
+    private final Socket socket = new Socket();
     private final BufferedReader in;
     private final PrintWriter out;
     private ClientFrame frame;
 
     public ChatClient(String ip) throws IOException {
-        Socket socket = new Socket();
         socket.connect(new InetSocketAddress(ip, ChatServer.PORT), 3000);
         in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
         out = new PrintWriter(socket.getOutputStream(), true);
@@ -26,10 +26,18 @@ public class ChatClient extends Thread {
         this.frame = frame;
     }
 
-    // Returns the server's answer: OK or ERROR with a reason
-    public String[] login(String username) throws IOException {
-        send("LOGIN", username);
-        return Protocol.parse(in.readLine());
+    // Sends LOGIN or REGISTER and returns the answer: OK or ERROR with a reason
+    public String[] login(String command, String username, String password) throws IOException {
+        send(command, username, password);
+        String answer = in.readLine();
+        if (answer == null) {
+            throw new IOException("Server closed the connection");
+        }
+        return Protocol.parse(answer);
+    }
+
+    public void close() throws IOException {
+        socket.close();
     }
 
     public void send(String... parts) {

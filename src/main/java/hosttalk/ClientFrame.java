@@ -51,6 +51,8 @@ public class ClientFrame extends JFrame {
             updateUsers(parts[1].split(","));
         } else if (parts[0].equals("MSG")) {
             addMessage(parts[1], parts[1] + ": " + parts[2]);
+        } else if (parts[0].equals("SENT")) {
+            addMessage(parts[1], "Me: " + parts[2]);
         }
     }
 

@@ -32,26 +32,37 @@ public class HostTalk {
     }
 
     private static void joinChat() {
-        String ip = JOptionPane.showInputDialog("Server IP:", "127.0.0.1");
-        if (ip == null) {
-            return;
-        }
-        String username = JOptionPane.showInputDialog("Username:");
-        if (username == null) {
-            return;
-        }
+        JTextField ipField = new JTextField("127.0.0.1");
+        JTextField usernameField = new JTextField();
+        JPasswordField passwordField = new JPasswordField();
+        Object[] fields = {"Server IP:", ipField, "Username:", usernameField, "Password:", passwordField};
+        String[] options = {"Login", "Register"};
 
-        try {
-            ChatClient client = new ChatClient(ip);
-            String[] answer = client.login(username);
-            if (answer[0].equals("OK")) {
-                client.setFrame(new ClientFrame(client, username));
-                client.start();
-            } else {
-                JOptionPane.showMessageDialog(null, answer[1]);
+        // asks again until the login works or the dialog is closed
+        while (true) {
+            int choice = JOptionPane.showOptionDialog(null, fields, "Join Chat",
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
+            if (choice == JOptionPane.CLOSED_OPTION) {
+                return;
             }
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(null, "Could not connect to " + ip);
+
+            String command = choice == 0 ? "LOGIN" : "REGISTER";
+            String username = usernameField.getText().trim();
+            String password = new String(passwordField.getPassword());
+
+            try {
+                ChatClient client = new ChatClient(ipField.getText().trim());
+                String[] answer = client.login(command, username, password);
+                if (answer[0].equals("OK")) {
+                    client.setFrame(new ClientFrame(client, username));
+                    client.start();
+                    return;
+                }
+                client.close();
+                JOptionPane.showMessageDialog(null, answer[1]);
+            } catch (IOException e) {
+                JOptionPane.showMessageDialog(null, "Could not connect to the server");
+            }
         }
     }
 }

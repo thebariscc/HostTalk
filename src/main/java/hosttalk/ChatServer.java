@@ -6,6 +6,7 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.SocketException;
+import java.sql.SQLException;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,11 +26,12 @@ public class ChatServer extends Thread {
     @Override
     public void run() {
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
+            Database database = new Database("hosttalk.db");
             frame.log("Server started on port " + PORT);
             while (true) {
-                new ClientHandler(serverSocket.accept(), frame, clients).start();
+                new ClientHandler(serverSocket.accept(), frame, clients, database).start();
             }
-        } catch (IOException e) {
+        } catch (IOException | SQLException e) {
             frame.log("Server error: " + e.getMessage());
         }
     }
