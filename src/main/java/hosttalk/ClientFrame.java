@@ -2,6 +2,8 @@ package hosttalk;
 
 import javax.swing.*;
 import java.awt.BorderLayout;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -16,6 +18,8 @@ public class ClientFrame extends JFrame {
     private final JList<User> userList = new JList<>(users);
     private final JTextArea chatArea = new JTextArea();
     private final JTextField messageField = new JTextField();
+    private final JLabel typingLabel = new JLabel(" ");
+    private final Timer typingTimer = new Timer(2000, e -> typingLabel.setText(" "));
 
     public ClientFrame(ChatClient client, String username) {
         this.client = client;
@@ -27,15 +31,26 @@ public class ClientFrame extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         userList.setFixedCellWidth(250);
-        userList.addListSelectionListener(e -> showChat());
+        userList.addListSelectionListener(e -> {
+            typingLabel.setText(" ");
+            showChat();
+        });
         chatArea.setEditable(false);
         chatArea.setLineWrap(true);
 
         JButton sendButton = new JButton("Send");
         sendButton.addActionListener(e -> sendMessage());
         messageField.addActionListener(e -> sendMessage());
+        messageField.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyReleased(KeyEvent e) {
+                sendTyping();
+            }
+        });
+        typingTimer.setRepeats(false);
 
         JPanel bottomPanel = new JPanel(new BorderLayout());
+        bottomPanel.add(typingLabel, BorderLayout.NORTH);
         bottomPanel.add(messageField, BorderLayout.CENTER);
         bottomPanel.add(sendButton, BorderLayout.EAST);
 
@@ -48,17 +63,21 @@ public class ClientFrame extends JFrame {
 
     public void receive(String[] parts) {
         if (parts[0].equals("USER")) {
-            updateUser(new User(parts[1], parts[2]));
+            updateUser(new User(parts[1], parts[2], countUnread(parts[1])));
         } else if (parts[0].equals("MSG")) {
             int id = Integer.parseInt(parts[1]);
             int status = Integer.parseInt(parts[4]);
             messages.put(id, new Message(id, parts[2], parts[3], status, parts[5]));
+            typingLabel.setText(" ");
             showChat();
+            updateUnreadCounts();
         } else if (parts[0].equals("STATUS")) {
             int id = Integer.parseInt(parts[1]);
             int status = Integer.parseInt(parts[2]);
             messages.put(id, messages.get(id).withStatus(status));
             showChat();
+        } else if (parts[0].equals("TYPING")) {
+            showTyping(parts[1]);
         }
     }
 
@@ -76,6 +95,39 @@ public class ClientFrame extends JFrame {
         users.addElement(user);
         if (userList.isSelectionEmpty()) {
             userList.setSelectedIndex(0);
+        }
+    }
+
+    private int countUnread(String sender) {
+        int count = 0;
+        for (Message message : messages.values()) {
+            if (message.sender().equals(sender) && message.status() != Message.READ) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private void updateUnreadCounts() {
+        for (int i = 0; i < users.size(); i++) {
+            User user = users.get(i);
+            users.set(i, new User(user.name(), user.status(), countUnread(user.name())));
+        }
+    }
+
+    // The text disappears after 2 seconds without a new TYPING message
+    private void showTyping(String name) {
+        User selected = userList.getSelectedValue();
+        if (selected != null && selected.name().equals(name)) {
+            typingLabel.setText(name + " is typing...");
+            typingTimer.restart();
+        }
+    }
+
+    private void sendTyping() {
+        User receiver = userList.getSelectedValue();
+        if (receiver != null && !messageField.getText().isEmpty()) {
+            client.send("TYPING", receiver.name());
         }
     }
 
@@ -111,15 +163,15 @@ public class ClientFrame extends JFrame {
 
     // Tells the server that the messages of this sender were seen
     private void markAsRead(String sender) {
-        boolean hasUnread = false;
+        if (countUnread(sender) == 0) {
+            return;
+        }
         for (Message message : messages.values()) {
-            if (message.sender().equals(sender) && message.status() != Message.READ) {
+            if (message.sender().equals(sender)) {
                 messages.put(message.id(), message.withStatus(Message.READ));
-                hasUnread = true;
             }
         }
-        if (hasUnread) {
-            client.send("READ", sender);
-        }
+        client.send("READ", sender);
+        updateUnreadCounts();
     }
 }

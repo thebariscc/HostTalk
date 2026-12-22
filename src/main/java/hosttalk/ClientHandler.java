@@ -51,6 +51,8 @@ public class ClientHandler extends Thread {
                 forwardMessage(parts[1], parts[2]);
             } else if (parts[0].equals("READ") && parts.length == 2) {
                 markAsRead(parts[1]);
+            } else if (parts[0].equals("TYPING") && parts.length == 2) {
+                forwardTyping(parts[1]);
             }
         } else if (parts[0].equals("REGISTER") && parts.length == 3) {
             register(parts[1], parts[2]);
@@ -124,6 +126,13 @@ public class ClientHandler extends Thread {
             }
         }
         frame.log(username + " sent a message to " + receiver);
+    }
+
+    private void forwardTyping(String receiver) {
+        ClientHandler client = clients.get(receiver);
+        if (client != null) {
+            client.send("TYPING", username);
+        }
     }
 
     // The user opened the chat with this sender
