@@ -7,8 +7,8 @@ public class Protocol {
         return String.join("|", parts);
     }
 
-    // Splits into at most 3 parts, so the message text can also contain |
-    public static String[] parse(String line) {
-        return line.split("\\|", 3);
+    // The last part can contain | too, because the line is not split further than maxParts
+    public static String[] parse(String line, int maxParts) {
+        return line.split("\\|", maxParts);
     }
 }

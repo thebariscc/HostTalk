@@ -32,7 +32,7 @@ public class ClientHandler extends Thread {
             out = new PrintWriter(socket.getOutputStream(), true);
             String line;
             while ((line = in.readLine()) != null) {
-                handle(Protocol.parse(line));
+                handle(Protocol.parse(line, 3));
             }
         } catch (IOException e) {
             // connection was lost
@@ -46,16 +46,15 @@ public class ClientHandler extends Thread {
     }
 
     private void handle(String[] parts) throws SQLException {
-        if (parts.length != 3) {
-            return;
-        }
         if (username != null) {
-            if (parts[0].equals("MSG")) {
+            if (parts[0].equals("MSG") && parts.length == 3) {
                 forwardMessage(parts[1], parts[2]);
+            } else if (parts[0].equals("READ") && parts.length == 2) {
+                markAsRead(parts[1]);
             }
-        } else if (parts[0].equals("REGISTER")) {
+        } else if (parts[0].equals("REGISTER") && parts.length == 3) {
             register(parts[1], parts[2]);
-        } else if (parts[0].equals("LOGIN")) {
+        } else if (parts[0].equals("LOGIN") && parts.length == 3) {
             login(parts[1], parts[2]);
         }
     }
@@ -107,23 +106,44 @@ public class ClientHandler extends Thread {
 
     private void sendHistory() throws SQLException {
         for (Message message : database.getMessages(username)) {
-            if (message.sender().equals(username)) {
-                send("SENT", message.receiver(), message.text());
-            } else {
-                send("MSG", message.sender(), message.text());
+            if (message.receiver().equals(username) && message.status() == Message.SENT) {
+                updateStatus(message, Message.DELIVERED);
             }
+            send(message);
         }
     }
 
     private void forwardMessage(String receiver, String text) throws SQLException {
         synchronized (clients) {
-            database.saveMessage(new Message(username, receiver, text));
             ClientHandler client = clients.get(receiver);
+            int status = client == null ? Message.SENT : Message.DELIVERED;
+            Message message = database.saveMessage(username, receiver, status, text);
+            send(message);
             if (client != null) {
-                client.send("MSG", username, text);
+                client.send(message);
             }
         }
         frame.log(username + " sent a message to " + receiver);
+    }
+
+    // The user opened the chat with this sender
+    private void markAsRead(String sender) throws SQLException {
+        synchronized (clients) {
+            for (Message message : database.getMessages(username)) {
+                if (message.sender().equals(sender) && message.status() != Message.READ) {
+                    updateStatus(message, Message.READ);
+                }
+            }
+        }
+    }
+
+    // Saves the new status and tells the sender, so the ticks change
+    private void updateStatus(Message message, int status) throws SQLException {
+        database.updateStatus(message.id(), status);
+        ClientHandler sender = clients.get(message.sender());
+        if (sender != null) {
+            sender.send("STATUS", String.valueOf(message.id()), String.valueOf(status));
+        }
     }
 
     // Updates the user list in the server window and in every client
@@ -135,6 +155,11 @@ public class ClientHandler extends Thread {
                 client.send("USER", user.name(), user.status());
             }
         }
+    }
+
+    private void send(Message message) {
+        send("MSG", String.valueOf(message.id()), message.sender(), message.receiver(),
+                String.valueOf(message.status()), message.text());
     }
 
     private void send(String... parts) {

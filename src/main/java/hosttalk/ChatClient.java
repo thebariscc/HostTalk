@@ -33,7 +33,7 @@ public class ChatClient extends Thread {
         if (answer == null) {
             throw new IOException("Server closed the connection");
         }
-        return Protocol.parse(answer);
+        return Protocol.parse(answer, 2);
     }
 
     public void close() throws IOException {
@@ -49,7 +49,7 @@ public class ChatClient extends Thread {
         try {
             String line;
             while ((line = in.readLine()) != null) {
-                String[] parts = Protocol.parse(line);
+                String[] parts = Protocol.parse(line, 6);
                 SwingUtilities.invokeLater(() -> frame.receive(parts));
             }
         } catch (IOException e) {

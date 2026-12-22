@@ -19,7 +19,7 @@ public class Database {
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS users ("
                     + "username TEXT PRIMARY KEY, password_hash TEXT, last_seen TEXT)");
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS messages ("
-                    + "id INTEGER PRIMARY KEY, sender TEXT, receiver TEXT, text TEXT)");
+                    + "id INTEGER PRIMARY KEY, sender TEXT, receiver TEXT, status INTEGER, text TEXT)");
         }
     }
 
@@ -64,12 +64,26 @@ public class Database {
         return users;
     }
 
-    public synchronized void saveMessage(Message message) throws SQLException {
-        String sql = "INSERT INTO messages (sender, receiver, text) VALUES (?, ?, ?)";
+    // Returns the saved message with its new id
+    public synchronized Message saveMessage(String sender, String receiver, int status, String text) throws SQLException {
+        String sql = "INSERT INTO messages (sender, receiver, status, text) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, sender);
+            statement.setString(2, receiver);
+            statement.setInt(3, status);
+            statement.setString(4, text);
+            statement.executeUpdate();
+            ResultSet keys = statement.getGeneratedKeys();
+            keys.next();
+            return new Message(keys.getInt(1), sender, receiver, status, text);
+        }
+    }
+
+    public synchronized void updateStatus(int messageId, int status) throws SQLException {
+        String sql = "UPDATE messages SET status = ? WHERE id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, message.sender());
-            statement.setString(2, message.receiver());
-            statement.setString(3, message.text());
+            statement.setInt(1, status);
+            statement.setInt(2, messageId);
             statement.executeUpdate();
         }
     }
@@ -83,7 +97,8 @@ public class Database {
             statement.setString(2, username);
             ResultSet rows = statement.executeQuery();
             while (rows.next()) {
-                messages.add(new Message(rows.getString("sender"), rows.getString("receiver"), rows.getString("text")));
+                messages.add(new Message(rows.getInt("id"), rows.getString("sender"), rows.getString("receiver"),
+                        rows.getInt("status"), rows.getString("text")));
             }
         }
         return messages;

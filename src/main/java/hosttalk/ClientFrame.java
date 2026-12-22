@@ -2,15 +2,15 @@ package hosttalk;
 
 import javax.swing.*;
 import java.awt.BorderLayout;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeMap;
 
 // Chat window: all users on the left, the selected chat on the right
 public class ClientFrame extends JFrame {
 
     private final ChatClient client;
     private final String username;
-    private final Map<String, String> chats = new HashMap<>();
+    private final Map<Integer, Message> messages = new TreeMap<>();
 
     private final DefaultListModel<User> users = new DefaultListModel<>();
     private final JList<User> userList = new JList<>(users);
@@ -50,9 +50,15 @@ public class ClientFrame extends JFrame {
         if (parts[0].equals("USER")) {
             updateUser(new User(parts[1], parts[2]));
         } else if (parts[0].equals("MSG")) {
-            addMessage(parts[1], parts[1] + ": " + parts[2]);
-        } else if (parts[0].equals("SENT")) {
-            addMessage(parts[1], "Me: " + parts[2]);
+            int id = Integer.parseInt(parts[1]);
+            int status = Integer.parseInt(parts[4]);
+            messages.put(id, new Message(id, parts[2], parts[3], status, parts[5]));
+            showChat();
+        } else if (parts[0].equals("STATUS")) {
+            int id = Integer.parseInt(parts[1]);
+            int status = Integer.parseInt(parts[2]);
+            messages.put(id, messages.get(id).withStatus(status));
+            showChat();
         }
     }
 
@@ -80,19 +86,40 @@ public class ClientFrame extends JFrame {
             return;
         }
         client.send("MSG", receiver.name(), text);
-        addMessage(receiver.name(), "Me: " + text);
         messageField.setText("");
     }
 
-    private void addMessage(String user, String line) {
-        chats.put(user, chats.getOrDefault(user, "") + line + "\n");
-        showChat();
-    }
-
+    // Shows the messages with the selected user, own messages start with their ticks
     private void showChat() {
         User selected = userList.getSelectedValue();
-        if (selected != null) {
-            chatArea.setText(chats.getOrDefault(selected.name(), ""));
+        if (selected == null) {
+            return;
+        }
+        markAsRead(selected.name());
+
+        StringBuilder chat = new StringBuilder();
+        for (Message message : messages.values()) {
+            if (message.receiver().equals(selected.name())) {
+                String ticks = "✓".repeat(message.status());
+                chat.append("[" + ticks + "] Me: " + message.text() + "\n");
+            } else if (message.sender().equals(selected.name())) {
+                chat.append(message.sender() + ": " + message.text() + "\n");
+            }
+        }
+        chatArea.setText(chat.toString());
+    }
+
+    // Tells the server that the messages of this sender were seen
+    private void markAsRead(String sender) {
+        boolean hasUnread = false;
+        for (Message message : messages.values()) {
+            if (message.sender().equals(sender) && message.status() != Message.READ) {
+                messages.put(message.id(), message.withStatus(Message.READ));
+                hasUnread = true;
+            }
+        }
+        if (hasUnread) {
+            client.send("READ", sender);
         }
     }
 }
