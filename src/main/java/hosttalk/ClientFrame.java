@@ -38,6 +38,11 @@ public class ClientFrame extends JFrame {
         chatArea.setEditable(false);
         chatArea.setLineWrap(true);
 
+        JButton clearButton = new JButton("Clear");
+        clearButton.addActionListener(e -> clearChat());
+        JPanel topPanel = new JPanel();
+        topPanel.add(clearButton);
+
         JButton sendButton = new JButton("Send");
         sendButton.addActionListener(e -> sendMessage());
         messageField.addActionListener(e -> sendMessage());
@@ -49,6 +54,7 @@ public class ClientFrame extends JFrame {
         bottomPanel.add(messageField, BorderLayout.CENTER);
         bottomPanel.add(sendButton, BorderLayout.EAST);
 
+        add(topPanel, BorderLayout.NORTH);
         add(new JScrollPane(userList), BorderLayout.WEST);
         add(new JScrollPane(chatArea), BorderLayout.CENTER);
         add(bottomPanel, BorderLayout.SOUTH);
@@ -73,6 +79,9 @@ public class ClientFrame extends JFrame {
             showChat();
         } else if (parts[0].equals("TYPING")) {
             showTyping(parts[1]);
+        } else if (parts[0].equals("CLEAR")) {
+            messages.values().removeIf(m -> m.sender().equals(parts[1]) || m.receiver().equals(parts[1]));
+            showChat();
         }
     }
 
@@ -134,6 +143,20 @@ public class ClientFrame extends JFrame {
         }
         client.send("MSG", receiver.name(), encryption.encrypt(text));
         messageField.setText("");
+    }
+
+    // Deletes the messages with the selected user, for both users
+    private void clearChat() {
+        User selected = userList.getSelectedValue();
+        if (selected == null) {
+            return;
+        }
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Delete all messages with " + selected.name() + " for both of you?",
+                "Clear", JOptionPane.YES_NO_OPTION);
+        if (choice == JOptionPane.YES_OPTION) {
+            client.send("CLEAR", selected.name());
+        }
     }
 
     // Shows the messages with the selected user, own messages start with their ticks

@@ -51,7 +51,9 @@ public class ClientHandler extends Thread {
             } else if (parts[0].equals("READ") && parts.length == 2) {
                 markAsRead(parts[1]);
             } else if (parts[0].equals("TYPING") && parts.length == 2) {
-                forwardTyping(parts[1]);
+                sendTo(parts[1], "TYPING", username);
+            } else if (parts[0].equals("CLEAR") && parts.length == 2) {
+                clearChat(parts[1]);
             }
         } else if (parts[0].equals("REGISTER") && parts.length == 3) {
             register(parts[1], parts[2]);
@@ -127,11 +129,13 @@ public class ClientHandler extends Thread {
         frame.log(username + " sent a message to " + receiver);
     }
 
-    private void forwardTyping(String receiver) {
-        ClientHandler client = clients.get(receiver);
-        if (client != null) {
-            client.send("TYPING", username);
+    private void clearChat(String otherUser) throws SQLException {
+        synchronized (clients) {
+            database.clearChat(username, otherUser);
+            send("CLEAR", otherUser);
+            sendTo(otherUser, "CLEAR", username);
         }
+        frame.log(username + " cleared the chat with " + otherUser);
     }
 
     // The user opened the chat with this sender
@@ -148,10 +152,7 @@ public class ClientHandler extends Thread {
     // Saves the new status and tells the sender, so the ticks change
     private void updateStatus(Message message, int status) throws SQLException {
         database.updateStatus(message.id(), status);
-        ClientHandler sender = clients.get(message.sender());
-        if (sender != null) {
-            sender.send("STATUS", String.valueOf(message.id()), String.valueOf(status));
-        }
+        sendTo(message.sender(), "STATUS", String.valueOf(message.id()), String.valueOf(status));
     }
 
     // Updates the user list in the server window and in every client
@@ -162,6 +163,14 @@ public class ClientHandler extends Thread {
             for (User user : users) {
                 client.send("USER", user.name(), user.status());
             }
+        }
+    }
+
+    // Does nothing if the user is offline
+    private void sendTo(String name, String... parts) {
+        ClientHandler client = clients.get(name);
+        if (client != null) {
+            client.send(parts);
         }
     }
 

@@ -84,6 +84,18 @@ public class Database {
         }
     }
 
+    // Deletes all messages between two users
+    public synchronized void clearChat(String user1, String user2) throws SQLException {
+        String sql = "DELETE FROM messages WHERE (sender = ? AND receiver = ?) OR (receiver = ? AND sender = ?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, user1);
+            statement.setString(2, user2);
+            statement.setString(3, user1);
+            statement.setString(4, user2);
+            statement.executeUpdate();
+        }
+    }
+
     // Returns everything the user has sent or received, oldest first
     public synchronized List<Message> getMessages(String username) throws SQLException {
         List<Message> messages = new ArrayList<>();

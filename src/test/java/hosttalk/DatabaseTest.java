@@ -58,4 +58,14 @@ class DatabaseTest {
         database.updateStatus(message.id(), Message.READ);
         assertEquals(Message.READ, database.getMessages("ali").get(0).status());
     }
+
+    @Test
+    void clearChatKeepsOtherChats() throws SQLException {
+        database.saveMessage("ali", "ayse", Message.SENT, "hello");
+        database.saveMessage("ayse", "ali", Message.SENT, "hi");
+        Message other = database.saveMessage("ali", "veli", Message.SENT, "hey");
+        database.clearChat("ali", "ayse");
+        assertEquals(List.of(other), database.getMessages("ali"));
+        assertTrue(database.getMessages("ayse").isEmpty());
+    }
 }
