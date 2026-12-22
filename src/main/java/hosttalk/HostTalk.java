@@ -15,8 +15,8 @@ public class HostTalk {
         String[] options = {"Start Server", "Join Chat"};
         int choice = JOptionPane.showOptionDialog(
                 null,
-                "What would you like to do?",
-                "HostTalk: Your server. Your messages.",
+                "Your server. Your messages.",
+                "HostTalk",
                 JOptionPane.DEFAULT_OPTION,
                 JOptionPane.QUESTION_MESSAGE,
                 null,
