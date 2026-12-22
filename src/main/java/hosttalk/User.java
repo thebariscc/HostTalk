@@ -11,6 +11,7 @@ public record User(String name, String status, int unread) {
     public String toString() {
         String circle = status.equals("online") ? "●" : "○";
         String count = unread > 0 ? " [" + unread + "]" : "";
-        return circle + " " + name + count + " (" + status + ")";
+        // the spaces keep the text away from the edge of the list
+        return "  " + circle + " " + name + count + " (" + status + ")";
     }
 }

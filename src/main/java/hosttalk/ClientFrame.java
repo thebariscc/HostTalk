@@ -1,7 +1,7 @@
 package hosttalk;
 
 import javax.swing.*;
-import java.awt.BorderLayout;
+import java.awt.*;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -17,6 +17,7 @@ public class ClientFrame extends JFrame {
     private final JList<User> userList = new JList<>(users);
     private final JTextArea chatArea = new JTextArea();
     private final JTextField messageField = new JTextField();
+    private final JLabel nameLabel = new JLabel(" ");
     private final JLabel typingLabel = new JLabel(" ");
     private final Timer typingTimer = new Timer(2000, e -> typingLabel.setText(" "));
 
@@ -26,22 +27,36 @@ public class ClientFrame extends JFrame {
         this.encryption = encryption;
 
         setTitle("HostTalk - " + username);
-        setSize(700, 400);
+        setSize(800, 500);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
-        userList.setFixedCellWidth(250);
+        Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 14);
+        userList.setFont(font);
+        chatArea.setFont(font);
+        messageField.setFont(font);
+        nameLabel.setFont(font.deriveFont(Font.BOLD));
+
+        userList.setFixedCellWidth(280);
+        userList.setFixedCellHeight(28);
+        userList.setBackground(new Color(240, 240, 240));
         userList.addListSelectionListener(e -> {
             typingLabel.setText(" ");
             showChat();
         });
         chatArea.setEditable(false);
         chatArea.setLineWrap(true);
+        chatArea.setWrapStyleWord(true);
+        chatArea.setMargin(new Insets(8, 10, 8, 10));
 
         JButton clearButton = new JButton("Clear");
         clearButton.addActionListener(e -> clearChat());
-        JPanel topPanel = new JPanel();
-        topPanel.add(clearButton);
+        JPanel topPanel = new JPanel(new BorderLayout(10, 0));
+        topPanel.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 5));
+        topPanel.setBackground(Color.WHITE);
+        topPanel.add(nameLabel, BorderLayout.WEST);
+        topPanel.add(typingLabel, BorderLayout.CENTER);
+        topPanel.add(clearButton, BorderLayout.EAST);
 
         JButton sendButton = new JButton("Send");
         sendButton.addActionListener(e -> sendMessage());
@@ -49,16 +64,34 @@ public class ClientFrame extends JFrame {
         messageField.addCaretListener(e -> sendTyping());
         typingTimer.setRepeats(false);
 
-        JPanel bottomPanel = new JPanel(new BorderLayout());
-        bottomPanel.add(typingLabel, BorderLayout.NORTH);
+        JPanel bottomPanel = new JPanel(new BorderLayout(5, 0));
+        bottomPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        bottomPanel.setBackground(Color.WHITE);
         bottomPanel.add(messageField, BorderLayout.CENTER);
         bottomPanel.add(sendButton, BorderLayout.EAST);
 
-        add(topPanel, BorderLayout.NORTH);
-        add(new JScrollPane(userList), BorderLayout.WEST);
-        add(new JScrollPane(chatArea), BorderLayout.CENTER);
-        add(bottomPanel, BorderLayout.SOUTH);
+        // no frames, the colors separate the two sides
+        JLabel chatsLabel = new JLabel("Chats");
+        chatsLabel.setFont(nameLabel.getFont());
+        chatsLabel.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        chatsLabel.setPreferredSize(new Dimension(0, topPanel.getPreferredSize().height));
 
+        JScrollPane userPane = new JScrollPane(userList);
+        userPane.setBorder(null);
+        userPane.setColumnHeaderView(chatsLabel);
+        userPane.getColumnHeader().setBackground(userList.getBackground());
+        JScrollPane chatPane = new JScrollPane(chatArea);
+        chatPane.setBorder(null);
+
+        JPanel chatPanel = new JPanel(new BorderLayout());
+        chatPanel.add(topPanel, BorderLayout.NORTH);
+        chatPanel.add(chatPane, BorderLayout.CENTER);
+        chatPanel.add(bottomPanel, BorderLayout.SOUTH);
+
+        add(userPane, BorderLayout.WEST);
+        add(chatPanel, BorderLayout.CENTER);
+
+        getRootPane().setDefaultButton(sendButton);
         setVisible(true);
     }
 
@@ -123,7 +156,7 @@ public class ClientFrame extends JFrame {
     private void showTyping(String name) {
         User selected = userList.getSelectedValue();
         if (selected != null && selected.name().equals(name)) {
-            typingLabel.setText(name + " is typing...");
+            typingLabel.setText("typing...");
             typingTimer.restart();
         }
     }
@@ -165,6 +198,7 @@ public class ClientFrame extends JFrame {
         if (selected == null) {
             return;
         }
+        nameLabel.setText(selected.name());
         markAsRead(selected.name());
         updateUnreadCounts();
 
