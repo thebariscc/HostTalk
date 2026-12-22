@@ -2,28 +2,31 @@ package hosttalk;
 
 import javax.swing.*;
 import java.awt.BorderLayout;
-import java.util.Set;
+import java.util.List;
 
-// Server window: shows the address, connected users and a log
+// Server window: shows the address, all users and a log
 public class ServerFrame extends JFrame {
 
-    private final JList<String> userList = new JList<>();
+    private final JList<User> userList = new JList<>();
     private final JTextArea logArea = new JTextArea();
 
     public ServerFrame() {
         setTitle("HostTalk Server");
-        setSize(600, 400);
+        setSize(700, 400);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
-        userList.setFixedCellWidth(150);
+        userList.setFixedCellWidth(250);
         JScrollPane userPane = new JScrollPane(userList);
-        userPane.setColumnHeaderView(new JLabel("Connected users"));
+        userPane.setColumnHeaderView(new JLabel("Users"));
 
         logArea.setEditable(false);
+        JScrollPane logPane = new JScrollPane(logArea);
+        logPane.setColumnHeaderView(new JLabel("Log"));
+
         add(new JLabel("IP: " + ChatServer.getLocalIp() + "   Port: " + ChatServer.PORT), BorderLayout.NORTH);
         add(userPane, BorderLayout.WEST);
-        add(new JScrollPane(logArea), BorderLayout.CENTER);
+        add(logPane, BorderLayout.CENTER);
 
         setVisible(true);
     }
@@ -33,8 +36,7 @@ public class ServerFrame extends JFrame {
         SwingUtilities.invokeLater(() -> logArea.append(message + "\n"));
     }
 
-    public void showUsers(Set<String> names) {
-        String[] list = names.toArray(new String[0]);
-        SwingUtilities.invokeLater(() -> userList.setListData(list));
+    public void showUsers(List<User> users) {
+        SwingUtilities.invokeLater(() -> userList.setListData(users.toArray(new User[0])));
     }
 }

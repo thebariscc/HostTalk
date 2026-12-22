@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Map;
 
 // Talks to one connected client on its own thread
@@ -125,14 +126,13 @@ public class ClientHandler extends Thread {
         frame.log(username + " sent a message to " + receiver);
     }
 
-    // Tells every client who is online and when the others were last seen
+    // Updates the user list in the server window and in every client
     private void sendUserList() throws SQLException {
-        frame.showUsers(clients.keySet());
-        Map<String, String> lastSeenTimes = database.getLastSeenTimes();
+        List<User> users = database.getUsers(clients.keySet());
+        frame.showUsers(users);
         for (ClientHandler client : clients.values()) {
-            for (String name : lastSeenTimes.keySet()) {
-                String status = clients.containsKey(name) ? "online" : "last seen " + lastSeenTimes.get(name);
-                client.send("USER", name, status);
+            for (User user : users) {
+                client.send("USER", user.name(), user.status());
             }
         }
     }

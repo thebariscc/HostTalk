@@ -6,8 +6,7 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.Set;
 
 // Saves users and messages in a SQLite file
 public class Database {
@@ -51,16 +50,18 @@ public class Database {
         }
     }
 
-    // Returns every registered user with their last seen time
-    public synchronized Map<String, String> getLastSeenTimes() throws SQLException {
-        Map<String, String> times = new TreeMap<>();
+    // Returns every registered user, either online or with the last seen time
+    public synchronized List<User> getUsers(Set<String> onlineNames) throws SQLException {
+        List<User> users = new ArrayList<>();
         try (Statement statement = connection.createStatement()) {
-            ResultSet rows = statement.executeQuery("SELECT * FROM users");
+            ResultSet rows = statement.executeQuery("SELECT * FROM users ORDER BY username");
             while (rows.next()) {
-                times.put(rows.getString("username"), rows.getString("last_seen"));
+                String name = rows.getString("username");
+                String status = onlineNames.contains(name) ? "online" : "last seen " + rows.getString("last_seen");
+                users.add(new User(name, status));
             }
         }
-        return times;
+        return users;
     }
 
     public synchronized void saveMessage(Message message) throws SQLException {

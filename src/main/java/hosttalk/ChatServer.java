@@ -28,6 +28,7 @@ public class ChatServer extends Thread {
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
             Database database = new Database("hosttalk.db");
             frame.log("Server started on port " + PORT);
+            frame.showUsers(database.getUsers(clients.keySet()));
             while (true) {
                 new ClientHandler(serverSocket.accept(), frame, clients, database).start();
             }
