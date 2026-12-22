@@ -11,14 +11,17 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ChatServer extends Thread {
 
     public static final int PORT = 5555;
+    public static final int TIMEOUT = 15000;
 
     private final ServerFrame frame;
     private final Map<String, ClientHandler> clients = new ConcurrentHashMap<>();
 
+    // Takes the window that shows the users and the logs
     public ChatServer(ServerFrame frame) {
         this.frame = frame;
     }
 
+    // Opens the port and waits for new clients
     @Override
     public void run() {
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
@@ -35,7 +38,7 @@ public class ChatServer extends Thread {
         }
     }
 
-    // The key is created on the first start and kept outside the database
+    // Creates the AES key on the first start, after that reads it from the file
     private String loadKey() throws IOException {
         Path file = Path.of("hosttalk.key");
         if (Files.notExists(file)) {
@@ -54,8 +57,7 @@ public class ChatServer extends Thread {
                     }
                 }
             }
-        } catch (SocketException e) {
-            // no network info, use localhost
+        } catch (SocketException ignored) {
         }
         return "127.0.0.1";
     }

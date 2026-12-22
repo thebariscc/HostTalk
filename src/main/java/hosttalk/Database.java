@@ -9,6 +9,7 @@ public class Database {
 
     private final Connection connection;
 
+    // Opens the file and creates the tables if they are missing
     public Database(String fileName) throws SQLException {
         connection = DriverManager.getConnection("jdbc:sqlite:" + fileName);
         try (Statement statement = connection.createStatement()) {
@@ -19,7 +20,7 @@ public class Database {
         }
     }
 
-    // Returns false if the username is already taken
+    // Adds a new user, returns false if the username is already taken
     public synchronized boolean register(String username, String password) throws SQLException {
         String sql = "INSERT OR IGNORE INTO users (username, password_hash) VALUES (?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -29,6 +30,7 @@ public class Database {
         }
     }
 
+    // Checks if the username and the password belong together
     public synchronized boolean checkPassword(String username, String password) throws SQLException {
         String sql = "SELECT * FROM users WHERE username = ? AND password_hash = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -38,8 +40,9 @@ public class Database {
         }
     }
 
+    // Saves the current time as last seen
     public synchronized void updateLastSeen(String username) throws SQLException {
-        String sql = "UPDATE users SET last_seen = strftime('%d.%m.%Y %H:%M', 'now', 'localtime') WHERE username = ?";
+        String sql = "UPDATE users SET last_seen = strftime('%d.%m %H:%M', 'now', 'localtime') WHERE username = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, username);
             statement.executeUpdate();
@@ -75,6 +78,7 @@ public class Database {
         }
     }
 
+    // Changes the status of one message
     public synchronized void updateStatus(int messageId, int status) throws SQLException {
         String sql = "UPDATE messages SET status = ? WHERE id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {

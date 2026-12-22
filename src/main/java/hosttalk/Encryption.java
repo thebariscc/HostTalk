@@ -10,17 +10,19 @@ public class Encryption {
 
     private final SecretKeySpec key;
 
+    // Takes the key as text, the way it is saved and sent
     public Encryption(String key) {
         this.key = new SecretKeySpec(Base64.getDecoder().decode(key), "AES");
     }
 
-    // Returns a new random key as text, so it can be saved and sent
+    // Returns a new random key as text
     public static String createKey() {
         byte[] key = new byte[32];
         new SecureRandom().nextBytes(key);
         return Base64.getEncoder().encodeToString(key);
     }
 
+    // Encrypts a message before it is sent
     public String encrypt(String text) {
         try {
             Cipher cipher = Cipher.getInstance("AES");
@@ -32,6 +34,7 @@ public class Encryption {
         }
     }
 
+    // Turns an encrypted message back into normal text
     public String decrypt(String text) {
         try {
             Cipher cipher = Cipher.getInstance("AES");

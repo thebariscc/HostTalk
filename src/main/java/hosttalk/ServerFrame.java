@@ -4,12 +4,13 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.List;
 
-// Server window: shows the address, all users and a log
+// Server window: shows the address, all users and the logs
 public class ServerFrame extends JFrame {
 
     private final JList<User> userList = new JList<>();
     private final JTextArea logArea = new JTextArea();
 
+    // Builds the window
     public ServerFrame() {
         setTitle("HostTalk Server");
         setSize(800, 500);
@@ -20,15 +21,15 @@ public class ServerFrame extends JFrame {
         userList.setFont(font);
         logArea.setFont(font);
 
-        userList.setFixedCellWidth(280);
+        userList.setFixedCellWidth(320);
         userList.setFixedCellHeight(28);
         userList.setBackground(new Color(240, 240, 240));
-        // this list is only for looking, so a selected row looks like the others
         userList.setFocusable(false);
         userList.setSelectionBackground(userList.getBackground());
         userList.setSelectionForeground(userList.getForeground());
         JScrollPane userPane = new JScrollPane(userList);
         userPane.setBorder(null);
+        userPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         userPane.setColumnHeaderView(createTitle("Users"));
         userPane.getColumnHeader().setBackground(userList.getBackground());
 
@@ -56,6 +57,7 @@ public class ServerFrame extends JFrame {
         setVisible(true);
     }
 
+    // Creates the bold titles, Users and Logs
     private JLabel createTitle(String text) {
         JLabel title = new JLabel(text);
         title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
@@ -63,11 +65,12 @@ public class ServerFrame extends JFrame {
         return title;
     }
 
-    // Called from server threads, so the text is added on the Swing thread
+    // Adds a line to the logs, server threads can call it too
     public void log(String message) {
         SwingUtilities.invokeLater(() -> logArea.append(message + "\n"));
     }
 
+    // Shows the new user list
     public void showUsers(List<User> users) {
         SwingUtilities.invokeLater(() -> userList.setListData(users.toArray(new User[0])));
     }

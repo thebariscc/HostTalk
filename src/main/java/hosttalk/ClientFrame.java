@@ -21,6 +21,7 @@ public class ClientFrame extends JFrame {
     private final JLabel typingLabel = new JLabel(" ");
     private final Timer typingTimer = new Timer(2000, e -> typingLabel.setText(" "));
 
+    // Builds the window
     public ClientFrame(ChatClient client, String username, Encryption encryption) {
         this.client = client;
         this.username = username;
@@ -37,7 +38,8 @@ public class ClientFrame extends JFrame {
         messageField.setFont(font);
         nameLabel.setFont(font.deriveFont(Font.BOLD));
 
-        userList.setFixedCellWidth(280);
+        userList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        userList.setFixedCellWidth(320);
         userList.setFixedCellHeight(28);
         userList.setBackground(new Color(240, 240, 240));
         userList.addListSelectionListener(e -> {
@@ -70,7 +72,6 @@ public class ClientFrame extends JFrame {
         bottomPanel.add(messageField, BorderLayout.CENTER);
         bottomPanel.add(sendButton, BorderLayout.EAST);
 
-        // no frames, the colors separate the two sides
         JLabel chatsLabel = new JLabel("Chats");
         chatsLabel.setFont(nameLabel.getFont());
         chatsLabel.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
@@ -78,6 +79,7 @@ public class ClientFrame extends JFrame {
 
         JScrollPane userPane = new JScrollPane(userList);
         userPane.setBorder(null);
+        userPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         userPane.setColumnHeaderView(chatsLabel);
         userPane.getColumnHeader().setBackground(userList.getBackground());
         JScrollPane chatPane = new JScrollPane(chatArea);
@@ -95,6 +97,7 @@ public class ClientFrame extends JFrame {
         setVisible(true);
     }
 
+    // Handles a line that came from the server
     public void receive(String[] parts) {
         if (parts[0].equals("USER")) {
             updateUser(new User(parts[1], parts[2], countUnread(parts[1])));
@@ -135,6 +138,7 @@ public class ClientFrame extends JFrame {
         }
     }
 
+    // Counts the messages of this sender that are not read yet
     private int countUnread(String sender) {
         int count = 0;
         for (Message message : messages.values()) {
@@ -145,6 +149,7 @@ public class ClientFrame extends JFrame {
         return count;
     }
 
+    // Refreshes the unread counts in the list
     private void updateUnreadCounts() {
         for (int i = 0; i < users.size(); i++) {
             User user = users.get(i);
@@ -152,7 +157,7 @@ public class ClientFrame extends JFrame {
         }
     }
 
-    // The text disappears after 2 seconds without a new TYPING message
+    // Shows typing... until 2 seconds pass without a new key press
     private void showTyping(String name) {
         User selected = userList.getSelectedValue();
         if (selected != null && selected.name().equals(name)) {
@@ -161,6 +166,7 @@ public class ClientFrame extends JFrame {
         }
     }
 
+    // Tells the selected user that a message is being written
     private void sendTyping() {
         User receiver = userList.getSelectedValue();
         if (receiver != null && !messageField.getText().isEmpty()) {
@@ -168,6 +174,7 @@ public class ClientFrame extends JFrame {
         }
     }
 
+    // Encrypts the text and sends it to the selected user
     private void sendMessage() {
         User receiver = userList.getSelectedValue();
         String text = messageField.getText().trim();
@@ -211,7 +218,9 @@ public class ClientFrame extends JFrame {
                 chat.append(message.sender() + ": " + message.text() + "\n");
             }
         }
-        chatArea.setText(chat.toString());
+        if (!chat.toString().equals(chatArea.getText())) {
+            chatArea.setText(chat.toString());
+        }
     }
 
     // Tells the server that the messages of this sender were seen

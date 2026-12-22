@@ -19,8 +19,7 @@ public class Discovery extends Thread {
             try (DatagramSocket socket = new DatagramSocket()) {
                 Thread.sleep(500);
                 socket.send(new DatagramPacket(data, data.length, everyone));
-            } catch (IOException | InterruptedException e) {
-                // no network right now, tries again
+            } catch (IOException | InterruptedException ignored) {
             }
         }
     }
@@ -38,8 +37,7 @@ public class Discovery extends Thread {
                     servers.add(packet.getAddress().getHostAddress());
                 }
             }
-        } catch (IOException e) {
-            // no server found, the user can type the address
+        } catch (IOException ignored) {
         }
         return servers;
     }

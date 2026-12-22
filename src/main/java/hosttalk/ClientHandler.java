@@ -16,6 +16,7 @@ public class ClientHandler extends Thread {
     private PrintWriter out;
     private String username;
 
+    // Takes the socket of the client and the things all clients share
     public ClientHandler(Socket socket, ServerFrame frame, Map<String, ClientHandler> clients,
                          Database database, String key) {
         this.socket = socket;
@@ -25,16 +26,17 @@ public class ClientHandler extends Thread {
         this.key = key;
     }
 
+    // Reads what the client sends until the connection is lost
     @Override
     public void run() {
         try (BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+            socket.setSoTimeout(ChatServer.TIMEOUT);
             out = new PrintWriter(socket.getOutputStream(), true);
             String line;
             while ((line = in.readLine()) != null) {
                 handle(Protocol.parse(line, 3));
             }
-        } catch (IOException e) {
-            // connection was lost
+        } catch (IOException ignored) {
         } catch (SQLException e) {
             frame.log("Database error: " + e.getMessage());
         }
@@ -44,6 +46,7 @@ public class ClientHandler extends Thread {
         }
     }
 
+    // Decides what to do with a line, before the login only LOGIN and REGISTER work
     private void handle(String[] parts) throws SQLException {
         if (username != null) {
             if (parts[0].equals("MSG") && parts.length == 3) {
@@ -54,6 +57,8 @@ public class ClientHandler extends Thread {
                 sendTo(parts[1], "TYPING", username);
             } else if (parts[0].equals("CLEAR") && parts.length == 2) {
                 clearChat(parts[1]);
+            } else if (parts[0].equals("PING")) {
+                send("PING");
             }
         } else if (parts[0].equals("REGISTER") && parts.length == 3) {
             register(parts[1], parts[2]);
@@ -62,9 +67,10 @@ public class ClientHandler extends Thread {
         }
     }
 
+    // Creates a new account and logs in with it
     private void register(String name, String password) throws SQLException {
-        if (!name.matches("[A-Za-z0-9]+")) {
-            send("ERROR", "Use only letters and digits in the username");
+        if (!name.matches("[A-Za-z0-9]{1,15}")) {
+            send("ERROR", "Use up to 15 English letters and digits in the username");
         } else if (password.isEmpty()) {
             send("ERROR", "Password cannot be empty");
         } else if (!database.register(name, password)) {
@@ -75,17 +81,17 @@ public class ClientHandler extends Thread {
         }
     }
 
+    // Checks the password, then sends the key, the old messages and the user list
     private void login(String name, String password) throws SQLException {
-        // locked so that no new message arrives before the old ones
         synchronized (clients) {
             if (!database.checkPassword(name, password)) {
                 send("ERROR", "Wrong username or password");
             } else if (clients.containsKey(name)) {
                 send("ERROR", "This user is already online");
             } else {
+                send("OK", key);
                 username = name;
                 clients.put(name, this);
-                send("OK", key);
                 frame.log(name + " joined");
                 sendHistory();
                 database.updateLastSeen(name);
@@ -94,6 +100,7 @@ public class ClientHandler extends Thread {
         }
     }
 
+    // Makes the user offline and saves the last seen time
     private void leave() {
         synchronized (clients) {
             clients.remove(username);
@@ -107,6 +114,7 @@ public class ClientHandler extends Thread {
         }
     }
 
+    // Sends the old messages, the waiting ones become delivered
     private void sendHistory() throws SQLException {
         for (Message message : database.getMessages(username)) {
             if (message.receiver().equals(username) && message.status() == Message.SENT) {
@@ -116,6 +124,7 @@ public class ClientHandler extends Thread {
         }
     }
 
+    // Saves a message and sends it to both users
     private void forwardMessage(String receiver, String text) throws SQLException {
         synchronized (clients) {
             ClientHandler client = clients.get(receiver);
@@ -129,6 +138,7 @@ public class ClientHandler extends Thread {
         frame.log(username + " sent a message to " + receiver);
     }
 
+    // Deletes a chat for both users
     private void clearChat(String otherUser) throws SQLException {
         synchronized (clients) {
             database.clearChat(username, otherUser);
@@ -138,7 +148,7 @@ public class ClientHandler extends Thread {
         frame.log(username + " cleared the chat with " + otherUser);
     }
 
-    // The user opened the chat with this sender
+    // Marks the messages of this sender as read
     private void markAsRead(String sender) throws SQLException {
         synchronized (clients) {
             for (Message message : database.getMessages(username)) {
@@ -166,7 +176,7 @@ public class ClientHandler extends Thread {
         }
     }
 
-    // Does nothing if the user is offline
+    // Sends a line to another user, does nothing if the user is offline
     private void sendTo(String name, String... parts) {
         ClientHandler client = clients.get(name);
         if (client != null) {
@@ -174,11 +184,13 @@ public class ClientHandler extends Thread {
         }
     }
 
+    // Sends a chat message to this client
     private void send(Message message) {
         send("MSG", String.valueOf(message.id()), message.sender(), message.receiver(),
                 String.valueOf(message.status()), message.text());
     }
 
+    // Sends one line to this client
     private void send(String... parts) {
         out.println(Protocol.build(parts));
     }

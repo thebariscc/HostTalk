@@ -7,10 +7,10 @@ import java.io.*;
 public class HostTalk {
 
     public static void main(String[] args) {
-        // Swing should only be used from the event dispatch thread
         SwingUtilities.invokeLater(HostTalk::showLauncher);
     }
 
+    // Asks whether to start a server or join a chat
     private static void showLauncher() {
         String[] options = {"Start Server", "Join Chat"};
         int choice = JOptionPane.showOptionDialog(
@@ -28,11 +28,13 @@ public class HostTalk {
             new ChatServer(frame).start();
         } else if (choice == 1) {
             joinChat();
+        } else {
+            System.exit(0);
         }
     }
 
-    private static void joinChat() {
-        // the servers on the network, or this computer if there is none
+    // Shows the login form until the login works or the form is closed
+    public static void joinChat() {
         JComboBox<String> ipField = new JComboBox<>();
         for (String server : Discovery.findServers()) {
             ipField.addItem(server);
@@ -47,12 +49,11 @@ public class HostTalk {
         Object[] fields = {"Server IP:", ipField, "Username:", usernameField, "Password:", passwordField};
         String[] options = {"Login", "Register"};
 
-        // asks again until the login works or the dialog is closed
         while (true) {
             int choice = JOptionPane.showOptionDialog(null, fields, "Join Chat",
                     JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
             if (choice == JOptionPane.CLOSED_OPTION) {
-                return;
+                System.exit(0);
             }
 
             String command = choice == 0 ? "LOGIN" : "REGISTER";

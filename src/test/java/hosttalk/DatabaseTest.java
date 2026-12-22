@@ -9,63 +9,70 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+// Tests the database without touching the real file
 class DatabaseTest {
 
     private Database database;
 
+    // Creates a new empty database in memory for every test
     @BeforeEach
     void setUp() throws SQLException {
-        // a new empty database in memory for every test
         database = new Database(":memory:");
     }
 
+    // The second baris is refused
     @Test
     void usernameCanBeRegisteredOnlyOnce() throws SQLException {
-        assertTrue(database.register("ali", "1234"));
-        assertFalse(database.register("ali", "5678"));
+        assertTrue(database.register("baris", "password"));
+        assertFalse(database.register("baris", "5678"));
     }
 
+    // A wrong password or an unknown user cannot log in
     @Test
     void onlyTheRightPasswordIsAccepted() throws SQLException {
-        database.register("ali", "1234");
-        assertTrue(database.checkPassword("ali", "1234"));
-        assertFalse(database.checkPassword("ali", "wrong"));
-        assertFalse(database.checkPassword("ayse", "1234"));
+        database.register("baris", "password");
+        assertTrue(database.checkPassword("baris", "password"));
+        assertFalse(database.checkPassword("baris", "wrong"));
+        assertFalse(database.checkPassword("alice", "password"));
     }
 
+    // baris is online, alice has a last seen time
     @Test
     void usersAreOnlineOrHaveLastSeen() throws SQLException {
-        database.register("ali", "1234");
-        database.register("ayse", "1234");
-        database.updateLastSeen("ayse");
+        database.register("baris", "password");
+        database.register("alice", "1234");
+        database.updateLastSeen("alice");
 
-        List<User> users = database.getUsers(Set.of("ali"));
-        assertEquals("online", users.get(0).status());
-        assertTrue(users.get(1).status().matches("last seen \\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}"));
+        List<User> users = database.getUsers(Set.of("baris"));
+        assertTrue(users.get(0).status().matches("last seen \\d{2}\\.\\d{2} \\d{2}:\\d{2}"));
+        assertEquals("online", users.get(1).status());
     }
 
+    // The sender and the receiver see the message, others do not
     @Test
     void messageIsSavedForBothUsers() throws SQLException {
-        Message message = database.saveMessage("ali", "ayse", Message.SENT, "hello");
-        assertEquals(List.of(message), database.getMessages("ali"));
-        assertEquals(List.of(message), database.getMessages("ayse"));
+        Message message = database.saveMessage("baris", "alice", Message.SENT, "hello");
+        assertEquals(List.of(message), database.getMessages("baris"));
+        assertEquals(List.of(message), database.getMessages("alice"));
         assertTrue(database.getMessages("veli").isEmpty());
     }
 
+    // A sent message becomes read
     @Test
     void messageStatusCanBeUpdated() throws SQLException {
-        Message message = database.saveMessage("ali", "ayse", Message.SENT, "hello");
+        Message message = database.saveMessage("baris", "alice", Message.SENT, "hello");
         database.updateStatus(message.id(), Message.READ);
-        assertEquals(Message.READ, database.getMessages("ali").get(0).status());
+        assertEquals(Message.READ, database.getMessages("baris").get(0).status());
     }
 
+    // Clearing one chat does not delete the others
     @Test
     void clearChatKeepsOtherChats() throws SQLException {
-        database.saveMessage("ali", "ayse", Message.SENT, "hello");
-        database.saveMessage("ayse", "ali", Message.SENT, "hi");
-        Message other = database.saveMessage("ali", "veli", Message.SENT, "hey");
-        database.clearChat("ali", "ayse");
-        assertEquals(List.of(other), database.getMessages("ali"));
-        assertTrue(database.getMessages("ayse").isEmpty());
+        database.saveMessage("baris", "alice", Message.SENT, "hello");
+        database.saveMessage("alice", "baris", Message.SENT, "hi");
+        Message other = database.saveMessage("baris", "veli", Message.SENT, "hey");
+        database.clearChat("baris", "alice");
+        assertEquals(List.of(other), database.getMessages("baris"));
+        assertTrue(database.getMessages("alice").isEmpty());
     }
 }
