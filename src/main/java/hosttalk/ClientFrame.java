@@ -5,15 +5,15 @@ import java.awt.BorderLayout;
 import java.util.HashMap;
 import java.util.Map;
 
-// Chat window: users on the left, the selected chat on the right
+// Chat window: all users on the left, the selected chat on the right
 public class ClientFrame extends JFrame {
 
     private final ChatClient client;
     private final String username;
     private final Map<String, String> chats = new HashMap<>();
 
-    private final DefaultListModel<String> users = new DefaultListModel<>();
-    private final JList<String> userList = new JList<>(users);
+    private final DefaultListModel<User> users = new DefaultListModel<>();
+    private final JList<User> userList = new JList<>(users);
     private final JTextArea chatArea = new JTextArea();
     private final JTextField messageField = new JTextField();
 
@@ -22,11 +22,11 @@ public class ClientFrame extends JFrame {
         this.username = username;
 
         setTitle("HostTalk - " + username);
-        setSize(600, 400);
+        setSize(700, 400);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
-        userList.setFixedCellWidth(150);
+        userList.setFixedCellWidth(250);
         userList.addListSelectionListener(e -> showChat());
         chatArea.setEditable(false);
         chatArea.setLineWrap(true);
@@ -47,8 +47,8 @@ public class ClientFrame extends JFrame {
     }
 
     public void receive(String[] parts) {
-        if (parts[0].equals("USERS")) {
-            updateUsers(parts[1].split(","));
+        if (parts[0].equals("USER")) {
+            updateUser(new User(parts[1], parts[2]));
         } else if (parts[0].equals("MSG")) {
             addMessage(parts[1], parts[1] + ": " + parts[2]);
         } else if (parts[0].equals("SENT")) {
@@ -56,28 +56,31 @@ public class ClientFrame extends JFrame {
         }
     }
 
-    private void updateUsers(String[] names) {
-        String selected = userList.getSelectedValue();
-        users.clear();
-        for (String name : names) {
-            if (!name.equals(username)) {
-                users.addElement(name);
+    // Replaces the old row of this user or adds a new one
+    private void updateUser(User user) {
+        if (user.name().equals(username)) {
+            return;
+        }
+        for (int i = 0; i < users.size(); i++) {
+            if (users.get(i).name().equals(user.name())) {
+                users.set(i, user);
+                return;
             }
         }
-        userList.setSelectedValue(selected, true);
+        users.addElement(user);
         if (userList.isSelectionEmpty()) {
             userList.setSelectedIndex(0);
         }
     }
 
     private void sendMessage() {
-        String receiver = userList.getSelectedValue();
+        User receiver = userList.getSelectedValue();
         String text = messageField.getText().trim();
         if (receiver == null || text.isEmpty()) {
             return;
         }
-        client.send("MSG", receiver, text);
-        addMessage(receiver, "Me: " + text);
+        client.send("MSG", receiver.name(), text);
+        addMessage(receiver.name(), "Me: " + text);
         messageField.setText("");
     }
 
@@ -87,6 +90,9 @@ public class ClientFrame extends JFrame {
     }
 
     private void showChat() {
-        chatArea.setText(chats.getOrDefault(userList.getSelectedValue(), ""));
+        User selected = userList.getSelectedValue();
+        if (selected != null) {
+            chatArea.setText(chats.getOrDefault(selected.name(), ""));
+        }
     }
 }

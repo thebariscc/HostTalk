@@ -6,6 +6,8 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 // Saves users and messages in a SQLite file
 public class Database {
@@ -16,7 +18,7 @@ public class Database {
         connection = DriverManager.getConnection("jdbc:sqlite:" + fileName);
         try (Statement statement = connection.createStatement()) {
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS users ("
-                    + "username TEXT PRIMARY KEY, password_hash TEXT)");
+                    + "username TEXT PRIMARY KEY, password_hash TEXT, last_seen TEXT)");
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS messages ("
                     + "id INTEGER PRIMARY KEY, sender TEXT, receiver TEXT, text TEXT)");
         }
@@ -41,15 +43,24 @@ public class Database {
         }
     }
 
-    public synchronized List<String> getUsernames() throws SQLException {
-        List<String> names = new ArrayList<>();
+    public synchronized void updateLastSeen(String username) throws SQLException {
+        String sql = "UPDATE users SET last_seen = strftime('%d.%m.%Y %H:%M', 'now', 'localtime') WHERE username = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, username);
+            statement.executeUpdate();
+        }
+    }
+
+    // Returns every registered user with their last seen time
+    public synchronized Map<String, String> getLastSeenTimes() throws SQLException {
+        Map<String, String> times = new TreeMap<>();
         try (Statement statement = connection.createStatement()) {
-            ResultSet rows = statement.executeQuery("SELECT username FROM users ORDER BY username");
+            ResultSet rows = statement.executeQuery("SELECT * FROM users");
             while (rows.next()) {
-                names.add(rows.getString("username"));
+                times.put(rows.getString("username"), rows.getString("last_seen"));
             }
         }
-        return names;
+        return times;
     }
 
     public synchronized void saveMessage(Message message) throws SQLException {

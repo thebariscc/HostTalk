@@ -40,8 +40,7 @@ public class ClientHandler extends Thread {
         }
 
         if (username != null) {
-            clients.remove(username);
-            frame.log(username + " left");
+            leave();
         }
     }
 
@@ -86,7 +85,21 @@ public class ClientHandler extends Thread {
                 send("OK");
                 frame.log(name + " joined");
                 sendHistory();
+                database.updateLastSeen(name);
                 sendUserList();
+            }
+        }
+    }
+
+    private void leave() {
+        synchronized (clients) {
+            clients.remove(username);
+            frame.log(username + " left");
+            try {
+                database.updateLastSeen(username);
+                sendUserList();
+            } catch (SQLException e) {
+                frame.log("Database error: " + e.getMessage());
             }
         }
     }
@@ -112,11 +125,15 @@ public class ClientHandler extends Thread {
         frame.log(username + " sent a message to " + receiver);
     }
 
-    // Sends all registered users, so offline users can be selected too
+    // Tells every client who is online and when the others were last seen
     private void sendUserList() throws SQLException {
-        String names = String.join(",", database.getUsernames());
+        frame.showUsers(clients.keySet());
+        Map<String, String> lastSeenTimes = database.getLastSeenTimes();
         for (ClientHandler client : clients.values()) {
-            client.send("USERS", names);
+            for (String name : lastSeenTimes.keySet()) {
+                String status = clients.containsKey(name) ? "online" : "last seen " + lastSeenTimes.get(name);
+                client.send("USER", name, status);
+            }
         }
     }
 
