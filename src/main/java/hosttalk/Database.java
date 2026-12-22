@@ -1,12 +1,8 @@
 package hosttalk;
 
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+import java.security.*;
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 // Saves users and messages in a SQLite file
 public class Database {

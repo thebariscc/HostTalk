@@ -2,8 +2,6 @@ package hosttalk;
 
 import javax.swing.*;
 import java.awt.BorderLayout;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -43,12 +41,7 @@ public class ClientFrame extends JFrame {
         JButton sendButton = new JButton("Send");
         sendButton.addActionListener(e -> sendMessage());
         messageField.addActionListener(e -> sendMessage());
-        messageField.addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyReleased(KeyEvent e) {
-                sendTyping();
-            }
-        });
+        messageField.addCaretListener(e -> sendTyping());
         typingTimer.setRepeats(false);
 
         JPanel bottomPanel = new JPanel(new BorderLayout());
@@ -73,7 +66,6 @@ public class ClientFrame extends JFrame {
             messages.put(id, new Message(id, parts[2], parts[3], status, text));
             typingLabel.setText(" ");
             showChat();
-            updateUnreadCounts();
         } else if (parts[0].equals("STATUS")) {
             int id = Integer.parseInt(parts[1]);
             int status = Integer.parseInt(parts[2]);
@@ -151,6 +143,7 @@ public class ClientFrame extends JFrame {
             return;
         }
         markAsRead(selected.name());
+        updateUnreadCounts();
 
         StringBuilder chat = new StringBuilder();
         for (Message message : messages.values()) {
@@ -175,6 +168,5 @@ public class ClientFrame extends JFrame {
             }
         }
         client.send("READ", sender);
-        updateUnreadCounts();
     }
 }

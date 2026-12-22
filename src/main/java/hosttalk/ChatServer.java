@@ -1,16 +1,10 @@
 package hosttalk;
 
 import java.io.IOException;
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
-import java.net.ServerSocket;
-import java.net.SocketException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.net.*;
+import java.nio.file.*;
 import java.sql.SQLException;
-import java.util.Collections;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 // Waits for clients and gives each one its own thread
@@ -30,6 +24,7 @@ public class ChatServer extends Thread {
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
             Database database = new Database("hosttalk.db");
             String key = loadKey();
+            new Discovery().start();
             frame.log("Server started on port " + PORT);
             frame.showUsers(database.getUsers(clients.keySet()));
             while (true) {

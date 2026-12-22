@@ -32,7 +32,16 @@ public class HostTalk {
     }
 
     private static void joinChat() {
-        JTextField ipField = new JTextField("127.0.0.1");
+        // the servers on the network, or this computer if there is none
+        JComboBox<String> ipField = new JComboBox<>();
+        for (String server : Discovery.findServers()) {
+            ipField.addItem(server);
+        }
+        if (ipField.getItemCount() == 0) {
+            ipField.addItem("127.0.0.1");
+        }
+        ipField.setEditable(true);
+
         JTextField usernameField = new JTextField();
         JPasswordField passwordField = new JPasswordField();
         Object[] fields = {"Server IP:", ipField, "Username:", usernameField, "Password:", passwordField};
@@ -51,7 +60,8 @@ public class HostTalk {
             String password = new String(passwordField.getPassword());
 
             try {
-                ChatClient client = new ChatClient(ipField.getText().trim());
+                String ip = ipField.getEditor().getItem().toString().trim();
+                ChatClient client = new ChatClient(ip);
                 String[] answer = client.login(command, username, password);
                 if (answer[0].equals("OK")) {
                     client.setFrame(new ClientFrame(client, username, new Encryption(answer[1])));
