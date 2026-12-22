@@ -41,6 +41,17 @@ public class Database {
         }
     }
 
+    public synchronized List<String> getUsernames() throws SQLException {
+        List<String> names = new ArrayList<>();
+        try (Statement statement = connection.createStatement()) {
+            ResultSet rows = statement.executeQuery("SELECT username FROM users ORDER BY username");
+            while (rows.next()) {
+                names.add(rows.getString("username"));
+            }
+        }
+        return names;
+    }
+
     public synchronized void saveMessage(Message message) throws SQLException {
         String sql = "INSERT INTO messages (sender, receiver, text) VALUES (?, ?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {

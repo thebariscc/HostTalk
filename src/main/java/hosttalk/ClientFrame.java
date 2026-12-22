@@ -5,7 +5,7 @@ import java.awt.BorderLayout;
 import java.util.HashMap;
 import java.util.Map;
 
-// Chat window: online users on the left, the selected chat on the right
+// Chat window: users on the left, the selected chat on the right
 public class ClientFrame extends JFrame {
 
     private final ChatClient client;
@@ -65,6 +65,9 @@ public class ClientFrame extends JFrame {
             }
         }
         userList.setSelectedValue(selected, true);
+        if (userList.isSelectionEmpty()) {
+            userList.setSelectedIndex(0);
+        }
     }
 
     private void sendMessage() {

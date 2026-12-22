@@ -42,7 +42,6 @@ public class ClientHandler extends Thread {
         if (username != null) {
             clients.remove(username);
             frame.log(username + " left");
-            sendUserList();
         }
     }
 
@@ -113,12 +112,11 @@ public class ClientHandler extends Thread {
         frame.log(username + " sent a message to " + receiver);
     }
 
-    private void sendUserList() {
-        synchronized (clients) {
-            String names = String.join(",", clients.keySet());
-            for (ClientHandler client : clients.values()) {
-                client.send("USERS", names);
-            }
+    // Sends all registered users, so offline users can be selected too
+    private void sendUserList() throws SQLException {
+        String names = String.join(",", database.getUsernames());
+        for (ClientHandler client : clients.values()) {
+            client.send("USERS", names);
         }
     }
 
