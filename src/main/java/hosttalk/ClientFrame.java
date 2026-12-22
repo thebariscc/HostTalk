@@ -12,6 +12,7 @@ public class ClientFrame extends JFrame {
 
     private final ChatClient client;
     private final String username;
+    private final Encryption encryption;
     private final Map<Integer, Message> messages = new TreeMap<>();
 
     private final DefaultListModel<User> users = new DefaultListModel<>();
@@ -21,9 +22,10 @@ public class ClientFrame extends JFrame {
     private final JLabel typingLabel = new JLabel(" ");
     private final Timer typingTimer = new Timer(2000, e -> typingLabel.setText(" "));
 
-    public ClientFrame(ChatClient client, String username) {
+    public ClientFrame(ChatClient client, String username, Encryption encryption) {
         this.client = client;
         this.username = username;
+        this.encryption = encryption;
 
         setTitle("HostTalk - " + username);
         setSize(700, 400);
@@ -67,7 +69,8 @@ public class ClientFrame extends JFrame {
         } else if (parts[0].equals("MSG")) {
             int id = Integer.parseInt(parts[1]);
             int status = Integer.parseInt(parts[4]);
-            messages.put(id, new Message(id, parts[2], parts[3], status, parts[5]));
+            String text = encryption.decrypt(parts[5]);
+            messages.put(id, new Message(id, parts[2], parts[3], status, text));
             typingLabel.setText(" ");
             showChat();
             updateUnreadCounts();
@@ -137,7 +140,7 @@ public class ClientFrame extends JFrame {
         if (receiver == null || text.isEmpty()) {
             return;
         }
-        client.send("MSG", receiver.name(), text);
+        client.send("MSG", receiver.name(), encryption.encrypt(text));
         messageField.setText("");
     }
 

@@ -54,7 +54,7 @@ public class HostTalk {
                 ChatClient client = new ChatClient(ipField.getText().trim());
                 String[] answer = client.login(command, username, password);
                 if (answer[0].equals("OK")) {
-                    client.setFrame(new ClientFrame(client, username));
+                    client.setFrame(new ClientFrame(client, username, new Encryption(answer[1])));
                     client.start();
                     return;
                 }

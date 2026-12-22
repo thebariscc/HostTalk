@@ -26,7 +26,7 @@ public class ChatClient extends Thread {
         this.frame = frame;
     }
 
-    // Sends LOGIN or REGISTER and returns the answer: OK or ERROR with a reason
+    // Sends LOGIN or REGISTER and returns the answer: OK with the key or ERROR with a reason
     public String[] login(String command, String username, String password) throws IOException {
         send(command, username, password);
         String answer = in.readLine();

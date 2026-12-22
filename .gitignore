@@ -38,5 +38,6 @@ build/
 ### Mac OS ###
 .DS_Store
 
-### Database ###
+### Database and key ###
 *.db
+*.key

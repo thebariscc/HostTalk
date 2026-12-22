@@ -16,14 +16,17 @@ public class ClientHandler extends Thread {
     private final ServerFrame frame;
     private final Map<String, ClientHandler> clients;
     private final Database database;
+    private final String key;
     private PrintWriter out;
     private String username;
 
-    public ClientHandler(Socket socket, ServerFrame frame, Map<String, ClientHandler> clients, Database database) {
+    public ClientHandler(Socket socket, ServerFrame frame, Map<String, ClientHandler> clients,
+                         Database database, String key) {
         this.socket = socket;
         this.frame = frame;
         this.clients = clients;
         this.database = database;
+        this.key = key;
     }
 
     @Override
@@ -84,7 +87,7 @@ public class ClientHandler extends Thread {
             } else {
                 username = name;
                 clients.put(name, this);
-                send("OK");
+                send("OK", key);
                 frame.log(name + " joined");
                 sendHistory();
                 database.updateLastSeen(name);

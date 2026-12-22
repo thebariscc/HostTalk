@@ -6,6 +6,8 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.SocketException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.Map;
@@ -27,14 +29,24 @@ public class ChatServer extends Thread {
     public void run() {
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
             Database database = new Database("hosttalk.db");
+            String key = loadKey();
             frame.log("Server started on port " + PORT);
             frame.showUsers(database.getUsers(clients.keySet()));
             while (true) {
-                new ClientHandler(serverSocket.accept(), frame, clients, database).start();
+                new ClientHandler(serverSocket.accept(), frame, clients, database, key).start();
             }
         } catch (IOException | SQLException e) {
             frame.log("Server error: " + e.getMessage());
         }
+    }
+
+    // The key is created on the first start and kept outside the database
+    private String loadKey() throws IOException {
+        Path file = Path.of("hosttalk.key");
+        if (Files.notExists(file)) {
+            Files.writeString(file, Encryption.createKey());
+        }
+        return Files.readString(file);
     }
 
     // Returns this computer's address on the local network, like 192.168.1.20
