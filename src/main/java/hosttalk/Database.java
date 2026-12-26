@@ -40,6 +40,17 @@ public class Database {
         }
     }
 
+    // Saves the new password, returns false if the username or the old password is wrong
+    public synchronized boolean changePassword(String username, String oldPassword, String newPassword) throws SQLException {
+        String sql = "UPDATE users SET password_hash = ? WHERE username = ? AND password_hash = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, hash(username + newPassword));
+            statement.setString(2, username);
+            statement.setString(3, hash(username + oldPassword));
+            return statement.executeUpdate() == 1;
+        }
+    }
+
     // Saves the current time as last seen
     public synchronized void updateLastSeen(String username) throws SQLException {
         String sql = "UPDATE users SET last_seen = strftime('%d.%m %H:%M', 'now', 'localtime') WHERE username = ?";

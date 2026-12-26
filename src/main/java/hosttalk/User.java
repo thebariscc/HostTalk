@@ -8,11 +8,8 @@ public record User(String name, String status, int unread) {
         this(name, status, 0);
     }
 
-    // The text in the list, like "● ali [2] (online)"
-    @Override
-    public String toString() {
-        String circle = status.equals("online") ? "●" : "○";
-        String count = unread > 0 ? " [" + unread + "]" : "";
-        return "  " + circle + " " + name + count + " (" + status + ")";
+    // The status is either "online" or the last seen time
+    public boolean isOnline() {
+        return status.equals("online");
     }
 }

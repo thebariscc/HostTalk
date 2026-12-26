@@ -46,7 +46,7 @@ public class ClientHandler extends Thread {
         }
     }
 
-    // Decides what to do with a line, before the login only LOGIN and REGISTER work
+    // Decides what to do with a line, before the login only LOGIN, REGISTER and PASSWORD work
     private void handle(String[] parts) throws SQLException {
         if (username != null) {
             if (parts[0].equals("MSG") && parts.length == 3) {
@@ -64,6 +64,16 @@ public class ClientHandler extends Thread {
             register(parts[1], parts[2]);
         } else if (parts[0].equals("LOGIN") && parts.length == 3) {
             login(parts[1], parts[2]);
+        } else if (parts[0].equals("PASSWORD") && parts.length == 3) {
+            String[] passwords = Protocol.parse(parts[2], 2);
+            if (passwords[1].isEmpty()) {
+                send("ERROR", "Password cannot be empty");
+            } else if (!database.changePassword(parts[1], passwords[0], passwords[1])) {
+                send("ERROR", "Wrong username or password");
+            } else {
+                frame.log(parts[1] + " changed the password");
+                send("OK", "Password changed");
+            }
         }
     }
 

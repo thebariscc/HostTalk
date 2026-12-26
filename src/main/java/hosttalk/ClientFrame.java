@@ -2,6 +2,7 @@ package hosttalk;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.*;
 import java.util.*;
 
 // Chat window: all users on the left, the selected chat on the right
@@ -11,112 +12,182 @@ public class ClientFrame extends JFrame {
     private final String username;
     private final Encryption encryption;
     private final Map<Integer, Message> messages = new TreeMap<>();
+    private final Map<Message, Bubble> bubbles = new HashMap<>();
 
     private final DefaultListModel<User> users = new DefaultListModel<>();
     private final JList<User> userList = new JList<>(users);
-    private final JTextArea chatArea = new JTextArea();
-    private final JTextField messageField = new JTextField();
-    private final JLabel nameLabel = new JLabel(" ");
-    private final JLabel typingLabel = new JLabel(" ");
-    private final javax.swing.Timer typingTimer = new javax.swing.Timer(2000, e -> typingLabel.setText(" "));
+    private final Avatar avatar = new Avatar(36);
+    private final JLabel nameLabel = Style.label("No other users yet", Font.BOLD, 15, Style.TEXT);
+    private final JLabel statusLabel = Style.label(" ", Font.PLAIN, 12, Style.MUTED);
+    private final JPanel messagePanel = new JPanel();
+    private final JScrollPane messagePane;
+    private final JTextField messageField = new JTextField() {
+        // Shows who gets the message while the field is empty
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (getText().isEmpty() && !userList.isSelectionEmpty()) {
+                Graphics2D smooth = Style.smooth(g);
+                smooth.setColor(Style.MUTED);
+                smooth.drawString("Message " + userList.getSelectedValue().name(), getInsets().left,
+                        getBaseline(getWidth(), getHeight()));
+                smooth.dispose();
+            }
+        }
+    };
+    private java.util.List<Message> shownMessages = java.util.List.of();
+
+    private final javax.swing.Timer typingTimer = new javax.swing.Timer(2000, e -> showStatus());
+    private final javax.swing.Timer refreshTimer = new javax.swing.Timer(50, e -> showChat());
 
     // Builds the window
     public ClientFrame(ChatClient client, String username, Encryption encryption) {
         this.client = client;
         this.username = username;
         this.encryption = encryption;
+        typingTimer.setRepeats(false);
+        refreshTimer.setRepeats(false);
 
+        messagePanel.setLayout(new BoxLayout(messagePanel, BoxLayout.Y_AXIS));
+        messagePanel.setBackground(Color.WHITE);
+        messagePanel.setBorder(BorderFactory.createEmptyBorder(12, 0, 12, 0));
+        JPanel topAligned = new JPanel(new BorderLayout());
+        topAligned.setBackground(Color.WHITE);
+        topAligned.add(messagePanel, BorderLayout.NORTH);
+        messagePane = new JScrollPane(topAligned);
+        messagePane.setBorder(null);
+        messagePane.getVerticalScrollBar().setUnitIncrement(16);
+
+        JPanel chatPanel = new JPanel(new BorderLayout());
+        chatPanel.add(createHeader(), BorderLayout.NORTH);
+        chatPanel.add(messagePane, BorderLayout.CENTER);
+        chatPanel.add(createMessageBar(), BorderLayout.SOUTH);
+
+        add(createSidebar(), BorderLayout.WEST);
+        add(chatPanel, BorderLayout.CENTER);
+
+        setFocusTraversalPolicy(new LayoutFocusTraversalPolicy() {
+            // The Tab key skips the messages
+            @Override
+            protected boolean accept(Component component) {
+                return !(component instanceof JTextArea) && super.accept(component);
+            }
+        });
         setTitle("HostTalk - " + username);
-        setSize(800, 500);
+        setSize(900, 580);
+        setMinimumSize(new Dimension(760, 420));
         setLocationRelativeTo(null);
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            // Asks before the chat is closed
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (JOptionPane.showConfirmDialog(ClientFrame.this, "Are you sure?", "HostTalk",
+                        JOptionPane.YES_NO_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.YES_OPTION) {
+                    System.exit(0);
+                }
+            }
+        });
+        setVisible(true);
+        messageField.requestFocusInWindow();
+    }
 
-        Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 14);
-        userList.setFont(font);
-        chatArea.setFont(font);
-        messageField.setFont(font);
-        nameLabel.setFont(font.deriveFont(Font.BOLD));
-
+    // Creates the left side: all users and the own name below them
+    private JPanel createSidebar() {
+        userList.setCellRenderer(new UserCell());
+        userList.setFixedCellWidth(280);
+        userList.setFixedCellHeight(58);
+        userList.setBackground(Style.SIDEBAR);
         userList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        userList.setFixedCellWidth(320);
-        userList.setFixedCellHeight(28);
-        userList.setBackground(new Color(240, 240, 240));
         userList.addListSelectionListener(e -> {
-            typingLabel.setText(" ");
+            typingTimer.stop();
             showChat();
         });
-        chatArea.setEditable(false);
-        chatArea.setLineWrap(true);
-        chatArea.setWrapStyleWord(true);
-        chatArea.setMargin(new Insets(8, 10, 8, 10));
-
-        JButton clearButton = new JButton("Clear");
-        clearButton.addActionListener(e -> clearChat());
-        JPanel topPanel = new JPanel(new BorderLayout(10, 0));
-        topPanel.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 5));
-        topPanel.setBackground(Color.WHITE);
-        topPanel.add(nameLabel, BorderLayout.WEST);
-        topPanel.add(typingLabel, BorderLayout.CENTER);
-        topPanel.add(clearButton, BorderLayout.EAST);
-
-        JButton sendButton = new JButton("Send");
-        sendButton.addActionListener(e -> sendMessage());
-        messageField.addActionListener(e -> sendMessage());
-        messageField.addCaretListener(e -> sendTyping());
-        typingTimer.setRepeats(false);
-
-        JPanel bottomPanel = new JPanel(new BorderLayout(5, 0));
-        bottomPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
-        bottomPanel.setBackground(Color.WHITE);
-        bottomPanel.add(messageField, BorderLayout.CENTER);
-        bottomPanel.add(sendButton, BorderLayout.EAST);
-
-        JLabel chatsLabel = new JLabel("Chats");
-        chatsLabel.setFont(nameLabel.getFont());
-        chatsLabel.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-        chatsLabel.setPreferredSize(new Dimension(0, topPanel.getPreferredSize().height));
-
         JScrollPane userPane = new JScrollPane(userList);
         userPane.setBorder(null);
         userPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        userPane.setColumnHeaderView(chatsLabel);
-        userPane.getColumnHeader().setBackground(userList.getBackground());
-        JScrollPane chatPane = new JScrollPane(chatArea);
-        chatPane.setBorder(null);
 
-        JPanel chatPanel = new JPanel(new BorderLayout());
-        chatPanel.add(topPanel, BorderLayout.NORTH);
-        chatPanel.add(chatPane, BorderLayout.CENTER);
-        chatPanel.add(bottomPanel, BorderLayout.SOUTH);
+        JLabel titleLabel = Style.label("Chats", Font.BOLD, 18, Style.TEXT);
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(18, 16, 12, 16));
 
-        add(userPane, BorderLayout.WEST);
-        add(chatPanel, BorderLayout.CENTER);
+        Avatar ownAvatar = new Avatar(28);
+        ownAvatar.setUser(username, false);
+        JPanel ownPanel = new JPanel(new BorderLayout(10, 0));
+        ownPanel.setOpaque(false);
+        ownPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Style.LINE),
+                BorderFactory.createEmptyBorder(12, 14, 12, 14)));
+        ownPanel.add(ownAvatar, BorderLayout.WEST);
+        ownPanel.add(Style.label(username, Font.BOLD, 14, Style.TEXT), BorderLayout.CENTER);
 
+        JPanel sidebar = new JPanel(new BorderLayout());
+        sidebar.setBackground(Style.SIDEBAR);
+        sidebar.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, Style.LINE));
+        sidebar.add(titleLabel, BorderLayout.NORTH);
+        sidebar.add(userPane, BorderLayout.CENTER);
+        sidebar.add(ownPanel, BorderLayout.SOUTH);
+        return sidebar;
+    }
+
+    // Creates the top of the chat: the selected user and the Clear button
+    private JPanel createHeader() {
+        JPanel textPanel = new JPanel(new GridLayout(2, 1));
+        textPanel.setOpaque(false);
+        textPanel.add(nameLabel);
+        textPanel.add(statusLabel);
+
+        RoundButton clearButton = new RoundButton("Clear", false);
+        clearButton.addActionListener(e -> clearChat());
+
+        JPanel header = new JPanel(new BorderLayout(12, 0));
+        header.setBackground(Color.WHITE);
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Style.LINE),
+                BorderFactory.createEmptyBorder(10, 18, 10, 18)));
+        header.add(avatar, BorderLayout.WEST);
+        header.add(textPanel, BorderLayout.CENTER);
+        header.add(clearButton, BorderLayout.EAST);
+        return header;
+    }
+
+    // Creates the bottom of the chat: the message field and the Send button
+    private JPanel createMessageBar() {
+        Style.roundField(messageField, messageField);
+        messageField.addCaretListener(e -> sendTyping());
+        RoundButton sendButton = new RoundButton("Send", true);
+        sendButton.addActionListener(e -> sendMessage());
         getRootPane().setDefaultButton(sendButton);
-        setVisible(true);
+
+        JPanel messageBar = new JPanel(new BorderLayout(10, 0));
+        messageBar.setBackground(Color.WHITE);
+        messageBar.setBorder(BorderFactory.createEmptyBorder(12, 18, 14, 18));
+        messageBar.add(messageField, BorderLayout.CENTER);
+        messageBar.add(sendButton, BorderLayout.EAST);
+        return messageBar;
     }
 
     // Handles a line that came from the server
     public void receive(String[] parts) {
         if (parts[0].equals("USER")) {
             updateUser(new User(parts[1], parts[2], countUnread(parts[1])));
+            showStatus();
         } else if (parts[0].equals("MSG")) {
             int id = Integer.parseInt(parts[1]);
             int status = Integer.parseInt(parts[4]);
             String text = encryption.decrypt(parts[5]);
             messages.put(id, new Message(id, parts[2], parts[3], status, text));
-            typingLabel.setText(" ");
-            showChat();
+            typingTimer.stop();
+            refreshTimer.start();
         } else if (parts[0].equals("STATUS")) {
             int id = Integer.parseInt(parts[1]);
             int status = Integer.parseInt(parts[2]);
             messages.put(id, messages.get(id).withStatus(status));
-            showChat();
+            refreshTimer.start();
         } else if (parts[0].equals("TYPING")) {
             showTyping(parts[1]);
         } else if (parts[0].equals("CLEAR")) {
             messages.values().removeIf(m -> m.sender().equals(parts[1]) || m.receiver().equals(parts[1]));
-            showChat();
+            refreshTimer.start();
         }
     }
 
@@ -160,8 +231,8 @@ public class ClientFrame extends JFrame {
     private void showTyping(String name) {
         User selected = userList.getSelectedValue();
         if (selected != null && selected.name().equals(name)) {
-            typingLabel.setText("typing...");
             typingTimer.restart();
+            showStatus();
         }
     }
 
@@ -192,33 +263,55 @@ public class ClientFrame extends JFrame {
         }
         int choice = JOptionPane.showConfirmDialog(this,
                 "Delete all messages with " + selected.name() + " for both of you?",
-                "Clear", JOptionPane.YES_NO_OPTION);
+                "HostTalk", JOptionPane.YES_NO_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (choice == JOptionPane.YES_OPTION) {
             client.send("CLEAR", selected.name());
         }
     }
 
-    // Shows the messages with the selected user, own messages start with their ticks
+    // Shows if the selected user is online or typing
+    private void showStatus() {
+        User selected = userList.getSelectedValue();
+        if (selected == null) {
+            return;
+        }
+        boolean typing = typingTimer.isRunning();
+        avatar.setUser(selected.name(), selected.isOnline());
+        nameLabel.setText(selected.name());
+        statusLabel.setText(typing ? "typing..." : selected.status());
+        statusLabel.setForeground(typing ? Style.ACCENT : Style.MUTED);
+        messageField.repaint();
+    }
+
+    // Shows the messages with the selected user
     private void showChat() {
         User selected = userList.getSelectedValue();
         if (selected == null) {
             return;
         }
-        nameLabel.setText(selected.name());
-        markAsRead(selected.name());
+        String name = selected.name();
+        showStatus();
+        markAsRead(name);
         updateUnreadCounts();
 
-        StringBuilder chat = new StringBuilder();
-        for (Message message : messages.values()) {
-            if (message.receiver().equals(selected.name())) {
-                String ticks = "✓".repeat(message.status());
-                chat.append("[" + ticks + "] Me: " + message.text() + "\n");
-            } else if (message.sender().equals(selected.name())) {
-                chat.append(message.sender() + ": " + message.text() + "\n");
-            }
+        java.util.List<Message> chat = messages.values().stream()
+                .filter(m -> m.sender().equals(name) || m.receiver().equals(name)).toList();
+        if (chat.equals(shownMessages)) {
+            return;
         }
-        if (!chat.toString().equals(chatArea.getText())) {
-            chatArea.setText(chat.toString());
+        boolean newMessage = chat.isEmpty() || shownMessages.isEmpty()
+                || chat.getLast().id() != shownMessages.getLast().id();
+        shownMessages = chat;
+
+        messagePanel.removeAll();
+        for (Message message : chat) {
+            messagePanel.add(bubbles.computeIfAbsent(message, m -> new Bubble(m, m.sender().equals(username))));
+        }
+        messagePanel.revalidate();
+        messagePanel.repaint();
+        if (newMessage) {
+            JScrollBar scrollBar = messagePane.getVerticalScrollBar();
+            SwingUtilities.invokeLater(() -> scrollBar.setValue(scrollBar.getMaximum()));
         }
     }
 

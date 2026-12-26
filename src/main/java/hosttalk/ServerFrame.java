@@ -2,7 +2,9 @@ package hosttalk;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.*;
+import java.awt.event.*;
+import java.time.*;
+import java.time.format.*;
 
 // Server window: shows the address, all users and the logs
 public class ServerFrame extends JFrame {
@@ -12,62 +14,73 @@ public class ServerFrame extends JFrame {
 
     // Builds the window
     public ServerFrame() {
-        setTitle("HostTalk Server");
-        setSize(800, 500);
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-
-        Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 14);
-        userList.setFont(font);
-        logArea.setFont(font);
-
-        userList.setFixedCellWidth(320);
-        userList.setFixedCellHeight(28);
-        userList.setBackground(new Color(240, 240, 240));
-        userList.setFocusable(false);
-        userList.setSelectionBackground(userList.getBackground());
-        userList.setSelectionForeground(userList.getForeground());
+        userList.setCellRenderer(new UserCell());
+        userList.setFixedCellWidth(280);
+        userList.setFixedCellHeight(58);
+        userList.setBackground(Style.SIDEBAR);
+        userList.setEnabled(false);
         JScrollPane userPane = new JScrollPane(userList);
         userPane.setBorder(null);
         userPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        userPane.setColumnHeaderView(createTitle("Users"));
-        userPane.getColumnHeader().setBackground(userList.getBackground());
+
+        JLabel usersLabel = Style.label("Users", Font.BOLD, 18, Style.TEXT);
+        usersLabel.setBorder(BorderFactory.createEmptyBorder(18, 16, 12, 16));
+
+        JPanel sidebar = new JPanel(new BorderLayout());
+        sidebar.setBackground(Style.SIDEBAR);
+        sidebar.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, Style.LINE));
+        sidebar.add(usersLabel, BorderLayout.NORTH);
+        sidebar.add(userPane, BorderLayout.CENTER);
+
+        RoundPanel addressPanel = new RoundPanel(Style.SELECTED, 26);
+        addressPanel.setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
+        addressPanel.add(Style.label("IP: " + ChatServer.getLocalIp() + "   Port: " + ChatServer.PORT,
+                Font.PLAIN, 12, Style.ACCENT));
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(Color.WHITE);
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Style.LINE),
+                BorderFactory.createEmptyBorder(14, 20, 14, 20)));
+        header.add(Style.label("Logs", Font.BOLD, 18, Style.TEXT), BorderLayout.WEST);
+        header.add(addressPanel, BorderLayout.EAST);
 
         logArea.setEditable(false);
-        logArea.setMargin(new Insets(0, 10, 10, 10));
+        logArea.setFont(Style.font(Font.PLAIN, 13));
+        logArea.setForeground(Style.TEXT);
+        logArea.setMargin(new Insets(12, 20, 12, 20));
         JScrollPane logPane = new JScrollPane(logArea);
         logPane.setBorder(null);
 
-        JLabel addressLabel = new JLabel("IP: " + ChatServer.getLocalIp() + "   Port: " + ChatServer.PORT);
-        addressLabel.setFont(font);
-        addressLabel.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-
-        JPanel topPanel = new JPanel(new BorderLayout());
-        topPanel.setBackground(Color.WHITE);
-        topPanel.add(createTitle("Logs"), BorderLayout.WEST);
-        topPanel.add(addressLabel, BorderLayout.EAST);
-
         JPanel logPanel = new JPanel(new BorderLayout());
-        logPanel.add(topPanel, BorderLayout.NORTH);
+        logPanel.add(header, BorderLayout.NORTH);
         logPanel.add(logPane, BorderLayout.CENTER);
 
-        add(userPane, BorderLayout.WEST);
+        add(sidebar, BorderLayout.WEST);
         add(logPanel, BorderLayout.CENTER);
 
+        setTitle("HostTalk Server");
+        setSize(900, 580);
+        setMinimumSize(new Dimension(760, 420));
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            // Asks before the server is closed
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (JOptionPane.showConfirmDialog(ServerFrame.this, "Are you sure?", "HostTalk",
+                        JOptionPane.YES_NO_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.YES_OPTION) {
+                    System.exit(0);
+                }
+            }
+        });
         setVisible(true);
     }
 
-    // Creates the bold titles, Users and Logs
-    private JLabel createTitle(String text) {
-        JLabel title = new JLabel(text);
-        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
-        title.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        return title;
-    }
-
-    // Adds a line to the logs, server threads can call it too
+    // Adds a line with the time to the logs, server threads can call it too
     public void log(String message) {
-        SwingUtilities.invokeLater(() -> logArea.append(message + "\n"));
+        String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+        SwingUtilities.invokeLater(() -> logArea.append(time + "   " + message + "\n"));
     }
 
     // Shows the new user list

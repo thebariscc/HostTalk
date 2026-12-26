@@ -25,8 +25,8 @@ public class ChatClient extends Thread {
         this.frame = frame;
     }
 
-    // Sends LOGIN or REGISTER and returns the answer: OK with the key or ERROR with a reason
-    public String[] login(String command, String username, String password) throws IOException {
+    // Sends LOGIN, REGISTER or PASSWORD and returns the answer: OK or ERROR with the details
+    public String[] request(String command, String username, String password) throws IOException {
         send(command, username.replace("|", " "), password);
         String answer = in.readLine();
         if (answer == null) {
@@ -58,9 +58,9 @@ public class ChatClient extends Thread {
         } catch (IOException ignored) {
         }
         SwingUtilities.invokeLater(() -> {
-            JOptionPane.showMessageDialog(frame, "Disconnected from the server");
+            JOptionPane.showMessageDialog(frame, "Disconnected from the server", "HostTalk", JOptionPane.PLAIN_MESSAGE);
             frame.dispose();
-            HostTalk.joinChat();
+            new LoginFrame();
         });
     }
 

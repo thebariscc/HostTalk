@@ -4,11 +4,17 @@
 
 HostTalk is a self-hosted desktop messenger for local networks, written in Java. One computer runs the server and the others connect to it as clients. All users and messages are stored in a database on the server computer, so it works without the internet or a third-party service.
 
+![Chat window](docs/chat.png)
+
+| Login | Server |
+| --- | --- |
+| <img src="docs/login.png" width="300" alt="Login form"> | <img src="docs/server.png" width="480" alt="Server window"> |
+
 ## Features
 
 - Server and client in the same program
 - Automatic server discovery, or manual connection with an IP address
-- User registration and login
+- User registration, login and password change
 - Real-time one-to-one chats with message history
 - Online status and last seen time
 - Offline messages, delivered when the user logs in
@@ -22,7 +28,7 @@ HostTalk is a self-hosted desktop messenger for local networks, written in Java.
 | Area | Technology |
 | --- | --- |
 | Language | Java 23 |
-| User interface | Swing |
+| User interface | Swing with custom painted components, no UI libraries |
 | Messaging | TCP sockets, one thread per client |
 | Server discovery | UDP broadcast |
 | Database | SQLite with JDBC |
